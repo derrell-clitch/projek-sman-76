@@ -25,23 +25,26 @@ export default function Home() {
   // Preload images
   useEffect(() => {
     const loadedImages: HTMLImageElement[] = [];
-    let loadedCount = 0;
+
+    // Fallback timeout of 5 seconds to bypass the preloader if loading hangs
+    const fallbackTimeout = setTimeout(() => {
+      setImagesLoaded((prev) => (prev < FRAME_COUNT ? FRAME_COUNT : prev));
+    }, 5000);
 
     for (let i = 1; i <= FRAME_COUNT; i++) {
       const img = new Image();
       const frameNumber = i.toString().padStart(3, "0");
-      img.src = `/sequence/ezgif-frame-${frameNumber}.jpg`;
-      
+
       img.onload = () => {
-        loadedCount++;
-        setImagesLoaded(loadedCount);
+        setImagesLoaded((prev) => (prev < FRAME_COUNT ? prev + 1 : FRAME_COUNT));
       };
-      
+
       img.onerror = () => {
-        loadedCount++;
-        setImagesLoaded(loadedCount);
+        // Count errors as loaded so we don't get stuck
+        setImagesLoaded((prev) => (prev < FRAME_COUNT ? prev + 1 : FRAME_COUNT));
       };
-      
+
+      img.src = `/sequence/ezgif-frame-${frameNumber}.jpg`;
       loadedImages.push(img);
     }
 
@@ -51,6 +54,7 @@ export default function Home() {
 
     return () => {
       cancelAnimationFrame(animId);
+      clearTimeout(fallbackTimeout);
     };
   }, []);
 
@@ -85,7 +89,7 @@ export default function Home() {
   return (
     <main className="bg-[#0F172A] min-h-screen">
       <Preloader progress={progress} onComplete={() => setIsLoading(false)} />
-      
+
       {!isLoading && (
         <>
           <Navbar />
